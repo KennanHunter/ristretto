@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## `ristretto_java` - [0.37.0](https://github.com/KennanHunter/ristretto/compare/v0.36.0...v0.37.0) - 2026-12-08
+
+### Added
+- *(classfile)* add Java 28 and Java 29 class file support
+- *(classloader)* verify Corretto SHA-256 checksums, update LTS versions, and stream extraction
+- *(gc)* add non-moving old-gen line recycling and Miri/Loom/TSan CI
+- *(fuzz)* expand fuzz targets to standalone tooling crates and harden parsers
+- *(jarsigner)* add ristretto_jarsigner library and jarsigner CLI
+- *(jdeprscan)* add ristretto_jdeprscan library and jdeprscan CLI
+- *(jit)* add polymorphic inline caches, invokedynamic, and synchronized fast paths
+- *(jnativescan)* add ristretto_jnativescan library and jnativescan CLI
+- *(keytool)* add ristretto_keytool library and keytool CLI
+- *(serialver)* add ristretto_serialver library and serialver CLI
+
+### Fixed
+- wire heap/stack/metaspace flags and resolve runtime bugs
+- *(release)* harden asset uploads against rate limits and fix crate metadata
+- resolve P0 memory-safety and soundness issues across GC, native memory, and primitive arrays
+- remove all test ignore.txt files and fix failing compatibility tests
+- *(gc)* accurate mutator stall telemetry, stress workloads, and wasm32-wasip3 benchmarks
+- *(jit)* shared JITModule arena, GC-detached compilation, CallIc/final-field fixes, and Windows ABI hardening
+
+### Other
+- Merge pull request #1304 from theseus-rs/feat/java-28-29-classfile-support
+- *(deps)* remove anyhow and update workspace dependencies
+- Merge pull request #1294 from theseus-rs/fix/p0-memory-safety
+- Merge pull request #1291 from theseus-rs/chore/cleanup-defaults-docs-artifacts
+- Merge pull request #1299 from theseus-rs/fix/remove-ignored-tests
+- align default Java major version, refresh docs, and remove dead GC artifacts
+- internal fix
+- Merge pull request #1293 from theseus-rs/feat/expand-fuzz-targets
+- update Cargo.lock dependencies
+- update Cargo.toml dependencies
+- Merge pull request #1301 from theseus-rs/fix/jit-infra-windows-abi
+- expand Java 8-25 conformance suite across JVMS, APIs, native C, desktop, and CLI tools
+- Merge pull request #1300 from theseus-rs/fix/honest-gc-benchmarks
+
 ## `ristretto_java` - [0.36.0](https://github.com/theseus-rs/ristretto/compare/v0.35.0...v0.36.0) - 2026-12-06
 
 ### Added
