@@ -213,6 +213,12 @@ pub async fn sync_0<T: Thread + 'static>(
     let vm = thread.vm()?;
     let file_handles = vm.file_handles();
     let fd = file_descriptor_from_java_object(&vm, &file_descriptor)?;
+    // Standard streams (stdin/stdout/stderr) are routed through
+    // `vm.stdin/stdout/stderr`; the host flushes those writers on every
+    // write, so `sync` on them is a no-op.
+    if (0..=2).contains(&fd) && file_handles.get(&fd).await.is_none() {
+        return Ok(None);
+    }
     let file_handle = file_handles
         .get_mut(&fd)
         .await

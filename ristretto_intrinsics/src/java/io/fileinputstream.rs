@@ -188,6 +188,12 @@ pub async fn is_regular_file_0<T: Thread + 'static>(
     let vm = thread.vm()?;
     let file_handles = vm.file_handles();
     let fd = file_descriptor_from_java_object(&vm, &file_descriptor)?;
+    // Standard streams (stdin/stdout/stderr) are routed through
+    // `vm.stdin/stdout/stderr` rather than `file_handles`; they are
+    // never regular files.
+    if (0..=2).contains(&fd) && file_handles.get(&fd).await.is_none() {
+        return Ok(Some(Value::from(false)));
+    }
     let file_handle = file_handles
         .get(&fd)
         .await
@@ -502,6 +508,12 @@ pub async fn skip_0<T: Thread + 'static>(
             );
         }
     };
+    // Standard stdin is a terminal/pipe routed through `vm.stdin`,
+    // not seekable — skip is a no-op, 0 bytes skipped.
+    if fd == 0 && file_handles.get(&fd).await.is_none() {
+        let _ = skip_bytes;
+        return Ok(Some(Value::Long(0)));
+    }
     let mut file_handle = file_handles
         .get_mut(&fd)
         .await
@@ -635,6 +647,50 @@ mod tests {
 
         let available = available_0(thread, Parameters::new(vec![fis])).await?;
         assert_eq!(Some(Value::Int(11)), available);
+        Ok(())
+    }
+
+    /// Regression: `java.io.FileInputStream` on `System.in` (fd = 0) must
+    /// not error through `file_handles`. When the fd-0 slot is unoccupied
+    /// (the usual case — stdin bytes arrive via `vm.stdin()`), standard
+    /// stream intrinsics should route to safe stdin-shaped defaults
+    /// rather than throwing `IOException: File handle not found: 0`.
+    ///
+    /// This bit a downstream user via `java.util.Scanner.nextLine()` →
+    /// `StreamDecoder` → `InputStream.available()`: JDK 23+'s
+    /// `StreamDecoder` calls `in.available()` as part of its decode loop,
+    /// and the unchecked `available0` path raised an `IOException` that
+    /// Scanner surfaced as `NoSuchElementException("No line found")`,
+    /// even though stdin actually had bytes waiting via `vm.stdin()`.
+    #[cfg(not(target_family = "wasm"))]
+    #[tokio::test]
+    async fn test_stdin_std_fds_do_not_error_through_file_handles() -> Result<()> {
+        let (vm, thread) = crate::test::java17_thread().await?;
+
+        // Build a java.io.FileInputStream wrapping FileDescriptor(fd=0),
+        // the shape `System.in` takes. No `file_handles` entry — stdin
+        // goes through `vm.stdin()`, not the handle table.
+        let fd_class = thread.class("java/io/FileDescriptor").await?;
+        let mut descriptor = Object::new(fd_class)?;
+        descriptor.set_value("fd", Value::Int(0))?;
+        let descriptor = Value::new_object(vm.garbage_collector(), Reference::Object(descriptor));
+
+        let fis_class = thread.class("java/io/FileInputStream").await?;
+        let mut fis = Object::new(fis_class)?;
+        fis.set_value("fd", descriptor.clone())?;
+        let fis = Value::new_object(vm.garbage_collector(), Reference::Object(fis));
+
+        // available0: must report 0 (unknown-blocking) rather than erroring.
+        let available = available_0(thread.clone(), Parameters::new(vec![fis.clone()])).await?;
+        assert_eq!(Some(Value::Int(0)), available);
+
+        // skip0: terminal stdin is not seekable; 0 bytes skipped.
+        let skipped = skip_0(thread.clone(), Parameters::new(vec![fis, Value::Long(10)])).await?;
+        assert_eq!(Some(Value::Long(0)), skipped);
+
+        // FileDescriptor.sync0 on fd=0/1/2 should be a no-op, not an error.
+        let sync = filedescriptor::sync_0(thread, Parameters::new(vec![descriptor])).await?;
+        assert_eq!(None, sync);
         Ok(())
     }
 }
