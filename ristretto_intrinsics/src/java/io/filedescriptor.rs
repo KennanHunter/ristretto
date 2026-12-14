@@ -213,6 +213,9 @@ pub async fn sync_0<T: Thread + 'static>(
     let vm = thread.vm()?;
     let file_handles = vm.file_handles();
     let fd = file_descriptor_from_java_object(&vm, &file_descriptor)?;
+    if (0..=2).contains(&fd) {
+        return Ok(None);
+    }
     let file_handle = file_handles
         .get_mut(&fd)
         .await

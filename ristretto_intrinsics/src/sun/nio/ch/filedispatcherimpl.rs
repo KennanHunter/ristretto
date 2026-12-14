@@ -143,7 +143,15 @@ pub async fn dup_0<T: Thread + 'static>(
     let src_fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let src_fd = crate::java::io::socketfiledescriptor::get_fd(&src_fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&i64::from(src_fd)) {
+        todo!("FileDispatcherImpl.dup0: stdio src_fd {src_fd} not handled on wasm");
+    }
     let dst_fd = crate::java::io::socketfiledescriptor::get_fd(&dst_fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&i64::from(dst_fd)) {
+        todo!("FileDispatcherImpl.dup0: stdio dst_fd {dst_fd} not handled on wasm");
+    }
     if super::datagramdispatcher::duplicate_socket(vm.as_ref(), src_fd, dst_fd).await? {
         return Ok(None);
     }
@@ -179,6 +187,10 @@ pub async fn force_0<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.force0: stdio fd {fd} not handled on wasm");
+    }
     let file_handles = vm.file_handles();
     if let Ok(regions) = vm.resource_manager().get_or_init(MappedRegions::new) {
         for (address, region) in regions.writable_entries_for_fd(fd) {
@@ -215,6 +227,10 @@ pub async fn force_0_linux<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.force0: stdio fd {fd} not handled on wasm");
+    }
     let file_handles = vm.file_handles();
     if let Ok(regions) = vm.resource_manager().get_or_init(MappedRegions::new) {
         for (address, region) in regions.writable_entries_for_fd(fd) {
@@ -267,6 +283,10 @@ async fn lock_internal<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.lock0: stdio fd {fd} not handled on wasm");
+    }
     #[cfg(not(any(target_family = "unix", target_os = "windows")))]
     let _ = (pos, size);
 
@@ -327,6 +347,10 @@ pub async fn pre_close_0<T: Thread + 'static>(
             && let Ok(socket_fd) = i32::try_from(fd)
             && let Some(guard) = vm.socket_handles().get(&socket_fd).await
         {
+            #[cfg(target_family = "wasm")]
+            if (0..=2).contains(&fd) {
+                todo!("FileDispatcherImpl.preClose0: stdio fd {fd} not handled on wasm");
+            }
             let socket = crate::net_helpers::socket_from_type(&guard.socket_type);
             // Darwin returns ENOTCONN for SHUT_RDWR after the peer sends FIN,
             // before shutting down our writer. Close each direction independently.
@@ -347,6 +371,10 @@ async fn pread_internal<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.pread0: stdio fd {fd} not handled on wasm");
+    }
 
     let count = usize::try_from(count)?;
     let offset = u64::try_from(position)
@@ -401,6 +429,10 @@ async fn pwrite_internal<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.pwrite0: stdio fd {fd} not handled on wasm");
+    }
 
     let count = usize::try_from(count)?;
     let data = vm.native_memory().read_bytes(address, count);
@@ -445,6 +477,10 @@ async fn read_internal<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.read0: stdio fd {fd} not handled on wasm");
+    }
 
     #[cfg(not(target_family = "wasm"))]
     if let Ok(socket_fd) = i32::try_from(fd)
@@ -512,6 +548,10 @@ async fn readv_internal<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.readv0: stdio fd {fd} not handled on wasm");
+    }
 
     #[cfg(not(target_family = "wasm"))]
     if let Ok(socket_fd) = i32::try_from(fd)
@@ -603,6 +643,10 @@ async fn release_internal<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.release0: stdio fd {fd} not handled on wasm");
+    }
     #[cfg(not(any(target_family = "unix", target_os = "windows")))]
     let _ = (pos, size);
 
@@ -654,6 +698,10 @@ async fn seek_internal<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.seek0: stdio fd {fd} not handled on wasm");
+    }
 
     let result = if pos == -1 {
         // Return current position
@@ -712,6 +760,9 @@ async fn size_internal<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    if (0..=2).contains(&fd) {
+        return Ok(Some(Value::Long(0)));
+    }
     let size = managed_files::metadata(vm.file_handles(), fd)
         .await
         .map_err(|e| JavaError::IoException(format!("size0: {e}")))?
@@ -762,6 +813,10 @@ async fn truncate_internal<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.truncate0: stdio fd {fd} not handled on wasm");
+    }
     let size =
         u64::try_from(size).map_err(|_| InternalError("truncate0: negative size".to_string()))?;
     managed_files::set_len(vm.file_handles(), fd, size)
@@ -807,6 +862,10 @@ pub async fn write_0<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.write0: stdio fd {fd} not handled on wasm");
+    }
 
     if let Ok(socket_fd) = i32::try_from(fd)
         && vm.socket_handles().get(&socket_fd).await.is_some()
@@ -844,6 +903,10 @@ pub async fn writev_0<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.writev0: stdio fd {fd} not handled on wasm");
+    }
 
     if let Ok(socket_fd) = i32::try_from(fd)
         && vm.socket_handles().get(&socket_fd).await.is_some()
@@ -905,6 +968,10 @@ pub async fn available0<T: Thread + 'static>(
     let fd_value = parameters.pop_reference()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &Value::from(fd_value))?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.available0: stdio fd {fd} not handled on wasm");
+    }
     let metadata = managed_files::metadata(vm.file_handles(), fd)
         .await
         .map_err(|e| JavaError::IoException(format!("available0: {e}")))?;
@@ -957,6 +1024,10 @@ pub async fn is_other0<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.isOther0: stdio fd {fd} not handled on wasm");
+    }
     let metadata = managed_files::metadata(vm.file_handles(), fd)
         .await
         .map_err(|e| JavaError::IoException(format!("isOther0: {e}")))?;
@@ -1072,7 +1143,15 @@ pub async fn transfer_from0<T: Thread + 'static>(
     let src_fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let src_fd = file_descriptor_from_java_object(&vm, &src_fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&src_fd) {
+        todo!("FileDispatcherImpl.transferFrom0: stdio src_fd {src_fd} not handled on wasm");
+    }
     let dst_fd = file_descriptor_from_java_object(&vm, &dst_fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&dst_fd) {
+        todo!("FileDispatcherImpl.transferFrom0: stdio dst_fd {dst_fd} not handled on wasm");
+    }
 
     if count <= 0 {
         return Ok(Some(Value::Long(0)));
@@ -1139,6 +1218,10 @@ pub async fn write0<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.write0: stdio fd {fd} not handled on wasm");
+    }
 
     let count = usize::try_from(count)?;
     let data = vm.native_memory().read_bytes(address, count);
@@ -1170,6 +1253,10 @@ pub async fn writev0<T: Thread + 'static>(
     let fd_value = parameters.pop()?;
     let vm = thread.vm()?;
     let fd = file_descriptor_from_java_object(&vm, &fd_value)?;
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("FileDispatcherImpl.writev0: stdio fd {fd} not handled on wasm");
+    }
 
     let native_memory = vm.native_memory();
     let file_handles = vm.file_handles();

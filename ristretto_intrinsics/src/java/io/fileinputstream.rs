@@ -227,6 +227,9 @@ pub async fn is_regular_file_0<T: Thread + 'static>(
     let vm = thread.vm()?;
     let file_handles = vm.file_handles();
     let fd = file_descriptor_from_java_object(&vm, &file_descriptor)?;
+    if (0..=2).contains(&fd) {
+        return Ok(Some(Value::from(false)));
+    }
     let file_handle = file_handles
         .get(&fd)
         .await
@@ -549,6 +552,9 @@ pub async fn skip_0<T: Thread + 'static>(
             );
         }
     };
+    if (0..=2).contains(&fd) {
+        return Ok(Some(Value::Long(0)));
+    }
     let mut file_handle = file_handles
         .get_mut(&fd)
         .await

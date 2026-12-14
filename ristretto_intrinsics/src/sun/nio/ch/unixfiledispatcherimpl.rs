@@ -100,6 +100,10 @@ pub async fn available_0<T: Thread + 'static>(
 ) -> Result<Option<Value>> {
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("UnixFileDispatcherImpl.available0: stdio fd {fd} not handled on wasm");
+    }
     let vm = thread.vm()?;
     let file_handles = vm.file_handles();
     let metadata = managed_files::metadata(file_handles, fd).await.ok();
@@ -196,6 +200,10 @@ pub async fn force_0<T: Thread + 'static>(
     let meta_data = parameters.pop_int()? != 0;
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("UnixFileDispatcherImpl.force0: stdio fd {fd} not handled on wasm");
+    }
     let vm = thread.vm()?;
     let file_handles = vm.file_handles();
     flush_writable_mappings(&*vm, fd).await;
@@ -224,6 +232,10 @@ pub async fn is_other_0<T: Thread + 'static>(
 ) -> Result<Option<Value>> {
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("UnixFileDispatcherImpl.isOther0: stdio fd {fd} not handled on wasm");
+    }
     let vm = thread.vm()?;
     let metadata = managed_files::metadata(vm.file_handles(), fd)
         .await
@@ -318,6 +330,10 @@ pub async fn pread_0<T: Thread + 'static>(
     let address = parameters.pop_long()?;
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("UnixFileDispatcherImpl.pread0: stdio fd {fd} not handled on wasm");
+    }
 
     let count = usize::try_from(count)?;
     let vm = thread.vm()?;
@@ -358,6 +374,10 @@ pub async fn pwrite_0<T: Thread + 'static>(
     let address = parameters.pop_long()?;
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("UnixFileDispatcherImpl.pwrite0: stdio fd {fd} not handled on wasm");
+    }
 
     let count = usize::try_from(count)?;
     let vm = thread.vm()?;
@@ -386,6 +406,10 @@ pub async fn read_0<T: Thread + 'static>(
     let address = parameters.pop_long()?;
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("UnixFileDispatcherImpl.read0: stdio fd {fd} not handled on wasm");
+    }
 
     let count = usize::try_from(count)?;
     let mut buf = vec![0u8; count];
@@ -425,6 +449,10 @@ pub async fn readv_0<T: Thread + 'static>(
     let address = parameters.pop_long()?;
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("UnixFileDispatcherImpl.readv0: stdio fd {fd} not handled on wasm");
+    }
 
     let vm = thread.vm()?;
     let native_memory = vm.native_memory();
@@ -524,6 +552,10 @@ pub async fn seek_0<T: Thread + 'static>(
     let pos = parameters.pop_long()?;
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("UnixFileDispatcherImpl.seek0: stdio fd {fd} not handled on wasm");
+    }
 
     let vm = thread.vm()?;
     let result = if pos == -1 {
@@ -563,6 +595,9 @@ pub async fn size_0<T: Thread + 'static>(
 ) -> Result<Option<Value>> {
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    if (0..=2).contains(&fd) {
+        return Ok(Some(Value::Long(0)));
+    }
     let vm = thread.vm()?;
     let size = managed_files::metadata(vm.file_handles(), fd)
         .await
@@ -582,6 +617,10 @@ pub async fn truncate_0<T: Thread + 'static>(
     let size = parameters.pop_long()?;
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("UnixFileDispatcherImpl.truncate0: stdio fd {fd} not handled on wasm");
+    }
     let vm = thread.vm()?;
     let size =
         u64::try_from(size).map_err(|_| InternalError("truncate0: negative size".to_string()))?;
@@ -619,6 +658,10 @@ pub async fn write_0<T: Thread + 'static>(
     let address = parameters.pop_long()?;
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("UnixFileDispatcherImpl.write0: stdio fd {fd} not handled on wasm");
+    }
 
     let count = usize::try_from(count)?;
     let vm = thread.vm()?;
@@ -645,6 +688,10 @@ pub async fn writev_0<T: Thread + 'static>(
     let address = parameters.pop_long()?;
     let fd_value = parameters.pop()?;
     let fd = i64::from(get_fd(&fd_value)?);
+    #[cfg(target_family = "wasm")]
+    if (0..=2).contains(&fd) {
+        todo!("UnixFileDispatcherImpl.writev0: stdio fd {fd} not handled on wasm");
+    }
 
     let vm = thread.vm()?;
     let native_memory = vm.native_memory();
