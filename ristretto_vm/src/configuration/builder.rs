@@ -11,6 +11,7 @@ use super::{
 use crate::Error::InternalError;
 use crate::Result;
 use crate::cds::ShareMode;
+use crate::intrinsic_methods::IntrinsicMethod;
 use ahash::{AHashMap, AHashSet};
 use ristretto_classloader::{ClassPath, DEFAULT_JAVA_VERSION};
 use ristretto_gc::GarbageCollector;
@@ -84,6 +85,8 @@ pub struct ConfigurationBuilder {
     stdin_redirected: bool,
     stdout_redirected: bool,
     stderr_redirected: bool,
+    // Downstream-registered intrinsics. See `intrinsic`.
+    intrinsics: Vec<(String, IntrinsicMethod)>,
 }
 
 impl ConfigurationBuilder {
@@ -146,6 +149,7 @@ impl ConfigurationBuilder {
             stdin_redirected: false,
             stdout_redirected: false,
             stderr_redirected: false,
+            intrinsics: Vec::new(),
         }
     }
 
@@ -540,6 +544,32 @@ impl ConfigurationBuilder {
         self
     }
 
+    /// Register a downstream intrinsic method against the VM's method
+    /// registry. The `signature` is the fully qualified Java method
+    /// signature in JVM descriptor form — e.g.
+    /// `"dev/example/Example.method(II)V"`. Called on dispatch when the
+    /// compile-time static registry has no entry for the key, so
+    /// built-in intrinsics keep their current dispatch cost.
+    ///
+    /// # Example
+    ///
+    /// ```ignore
+    /// use ristretto_vm::{ConfigurationBuilder, IntrinsicMethod};
+    ///
+    /// let config = ConfigurationBuilder::new()
+    ///     .intrinsic(
+    ///         "dev/example/Example.method(II)V",
+    ///         IntrinsicMethod::Async(|t, p| Box::pin(my_method(t, p))),
+    ///     )
+    ///     .build()
+    ///     .unwrap();
+    /// ```
+    #[must_use]
+    pub fn intrinsic(mut self, signature: impl Into<String>, method: IntrinsicMethod) -> Self {
+        self.intrinsics.push((signature.into(), method));
+        self
+    }
+
     /// Build the configuration
     ///
     /// # Errors
@@ -633,6 +663,7 @@ impl ConfigurationBuilder {
             stdin_redirected: self.stdin_redirected,
             stdout_redirected: self.stdout_redirected,
             stderr_redirected: self.stderr_redirected,
+            intrinsics: self.intrinsics,
         })
     }
 }

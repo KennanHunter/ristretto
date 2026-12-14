@@ -72,7 +72,10 @@ impl VM {
                     Self::create_class_loader(&mut configuration, &bootstrap_class_loader).await?;
                 startup_trace!("[vm] system class loader");
 
-                let method_registry = Arc::new(MethodRegistry::new(&java_class_file_version)?);
+                let method_registry = Arc::new(MethodRegistry::with_extras(
+                    &java_class_file_version,
+                    configuration.intrinsics().to_vec(),
+                )?);
                 startup_trace!("[vm] method registry");
 
                 let metrics = Arc::new(ristretto_types::VmMetrics::new());

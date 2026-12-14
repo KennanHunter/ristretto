@@ -5,6 +5,7 @@
 
 use super::{MainModule, ModuleExport, ModuleOpens, ModulePatch, ModuleRead};
 use crate::cds::ShareMode;
+use crate::intrinsic_methods::IntrinsicMethod;
 use ahash::{AHashMap, AHashSet};
 pub use ristretto_classfile::VerifyMode;
 use ristretto_classloader::{ClassPath, ClassPathEntry};
@@ -72,6 +73,11 @@ pub struct Configuration {
     pub(super) stdin_redirected: bool,
     pub(super) stdout_redirected: bool,
     pub(super) stderr_redirected: bool,
+    /// Downstream-registered intrinsic methods. Consulted by
+    /// `MethodRegistry::method` on miss in the compile-time static
+    /// registry, so built-in intrinsics (stdio bridges, classlib) keep
+    /// their current dispatch cost. See `ConfigurationBuilder::intrinsic`.
+    pub(super) intrinsics: Vec<(String, IntrinsicMethod)>,
 }
 
 impl Configuration {
@@ -363,6 +369,13 @@ impl Configuration {
     #[must_use]
     pub fn stderr(&self) -> Arc<Mutex<dyn Write + Send + Sync>> {
         self.stderr.clone()
+    }
+
+    /// Returns the downstream-registered intrinsic methods. See
+    /// `ConfigurationBuilder::intrinsic`.
+    #[must_use]
+    pub fn intrinsics(&self) -> &[(String, IntrinsicMethod)] {
+        &self.intrinsics
     }
 
     /// Returns whether background batch compilation is enabled.

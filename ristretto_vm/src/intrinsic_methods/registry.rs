@@ -1,6 +1,7 @@
 use crate::Result;
 use crate::intrinsic_methods::intrinsics::static_registry;
 use crate::thread::Thread;
+use ahash::AHashMap;
 use ristretto_classfile::Version;
 use tracing::error;
 
@@ -36,6 +37,10 @@ pub type IntrinsicMethod = ristretto_types::IntrinsicMethod<Thread>;
 #[derive(Debug)]
 pub struct MethodRegistry {
     registry: ristretto_types::StaticIntrinsicRegistry<Thread>,
+    /// Downstream-registered intrinsics, consulted after the static
+    /// registry on miss. Empty for most workloads — see
+    /// `ConfigurationBuilder::intrinsic`.
+    extras: AHashMap<String, IntrinsicMethod>,
 }
 
 impl MethodRegistry {
@@ -44,8 +49,21 @@ impl MethodRegistry {
     /// # Errors
     /// Kept fallible for API compatibility.
     pub fn new(version: &Version) -> Result<Self> {
+        Self::with_extras(version, Vec::new())
+    }
+
+    /// Like `new`, but additionally installs downstream-registered intrinsics
+    /// consulted only on miss in the compile-time static registry. The
+    /// dispatch fast path (built-in intrinsics — stdio, Scanner, classlib)
+    /// is unchanged; workloads that register no extras pay one extra
+    /// `AHashMap::is_empty` branch on miss.
+    ///
+    /// # Errors
+    /// Kept fallible for API compatibility.
+    pub fn with_extras(version: &Version, extras: Vec<(String, IntrinsicMethod)>) -> Result<Self> {
         Ok(Self {
             registry: static_registry(*version),
+            extras: extras.into_iter().collect(),
         })
     }
 
@@ -53,7 +71,7 @@ impl MethodRegistry {
     #[cfg(test)]
     #[must_use]
     pub(crate) fn len(&self) -> usize {
-        self.registry.len()
+        self.registry.len() + self.extras.len()
     }
 
     /// Registration signatures for cross-OS coverage tests.
@@ -118,7 +136,15 @@ impl MethodRegistry {
                 );
                 return None;
             };
-            self.registry.get(method_signature)
+            if let Some(method) = self.registry.get(method_signature) {
+                return Some(method);
+            }
+            // Empty-map short-circuit — workloads without downstream
+            // intrinsics pay a single branch on miss.
+            if self.extras.is_empty() {
+                return None;
+            }
+            self.extras.get(method_signature)
         } else {
             // Slow path: fall back to heap allocation for unusually long signatures
             let mut method_signature = String::with_capacity(
@@ -128,7 +154,13 @@ impl MethodRegistry {
             method_signature.push('.');
             method_signature.push_str(method_name);
             method_signature.push_str(method_descriptor);
-            self.registry.get(method_signature.as_str())
+            if let Some(method) = self.registry.get(method_signature.as_str()) {
+                return Some(method);
+            }
+            if self.extras.is_empty() {
+                return None;
+            }
+            self.extras.get(method_signature.as_str())
         }
     }
 }
