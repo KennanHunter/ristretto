@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## `ristretto_java` - [0.38.0](https://github.com/KennanHunter/ristretto/compare/v0.37.0...v0.38.0) - 2026-12-23
+
+### Added
+- *(release)* package unified ristretto bundles and prepare Homebrew formula
+- *(gui,jit,vm)* add native/web desktop GUI, JPC/DOOM examples, JIT optimizations, and JVMS 5.4.4 protected conformance
+- *(conformance)* burn down all xfails, expand JIT/Wasm/JNI/FFM/CLI/SE suites, and add self-hosting javac CI mode
+- add public API for runtime-registered custom native intrinsics
+- *(jit,vm,web)* add WebAssembly JIT backend and optimize browser DOOM frame pacing
+- *(compiler,lsp,conformance,ci)* add IntelliJ/Eclipse-grade diagnostics, quick fixes, inspections, and clean-room conformance verification
+
+### Other
+- *(ci,vm,tests)* optimize compilation, nextest, conformance, and PR workflows
+- update dependencies and fix clippy errors
+- *(release)* fix v0.37.0 crate metadata, site docs, and advisory ignores
+
 ## `ristretto_java` - [0.37.0](https://github.com/theseus-rs/ristretto/compare/v0.36.0...v0.37.0) - 2026-12-18
 
 ### Added
